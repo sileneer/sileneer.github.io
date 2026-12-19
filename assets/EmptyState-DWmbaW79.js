@@ -1,0 +1,1 @@
+import{nt as e,s as t}from"./index-B6j_8i--.js";var n=e(),r=({className:e,children:r})=>(0,n.jsx)(`p`,{className:t(`rounded-3xl border border-dashed border-line bg-surface/50 px-6 py-10 text-center text-muted`,e),children:r});export{r as t};
