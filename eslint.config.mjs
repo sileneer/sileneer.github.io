@@ -4,7 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['build'] },
+  {
+    // `plans/` holds gitignored scratch (plans, measurement scripts) and the
+    // agent/tool folders are gitignored too. None of them ship, so linting
+    // them only breaks `npm run lint` for whoever has them on disk.
+    ignores: ['build', 'plans', '.claude', '.remember', '.superpowers', '.idea', '.vscode',
+      // Liquid Glass UI is vendored verbatim (TypeScript, MIT) and must never be
+      // edited — see AGENT.md. It is not ours to lint.
+      'src/components/liquid-glass'],
+  },
   {
     files: ['**/*.{js,jsx,mjs}'],
     languageOptions: {

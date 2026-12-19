@@ -1,320 +1,179 @@
-import React, { useState } from 'react';
-import {
-  Container, Typography, Box, Card, Grid, Button, useTheme, Link,
-  Snackbar, Alert, IconButton, Tooltip, Stack, Avatar, Divider,
-} from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import { motion } from 'framer-motion';
-import { Mail, Phone, MapPin, Globe, Send, Copy, Clock, AtSign, Contact, MessageCircle } from 'lucide';
-import { Linkedin, Github, Twitter, Facebook } from '../brandIcons';
+import { useState } from 'react';
+import { ArrowUpRight, AtSign, Clock, Copy, Globe, MapPin, MessageCircle, PenLine, Phone, Send } from 'lucide';
+import { Field, FieldLabel } from '@ui-sdk/react/field';
+import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
+import { GlassInput } from '@/components/liquid-glass/glass-input';
+import { toast } from '@/components/liquid-glass/glass-toast';
+import { Facebook, Github, Linkedin, Twitter } from '../brandIcons';
 import AppIcon from '../AppIcon';
 import SectionHeading from '../SectionHeading';
 import PageIntro from '../PageIntro';
+import Container from '../ui/Container';
+import Panel from '../ui/Panel';
+import Label from '../ui/Label';
+import GlassStats from '../ui/GlassStats';
+import AvailabilityDot from '../ui/AvailabilityDot';
+import { PRIMARY } from '../../utils/glass';
 
-// A single tappable contact method: icon tile, label, value (as a mailto/tel
-// link), and a copy-to-clipboard button. Used for email, alternate email, phone.
-const ContactMethod = ({ icon, accent, label, value, href, onCopy, copyLabel }) => {
-  const theme = useTheme();
+/**
+ * One way to reach me: an icon, a label, the value as a mailto:/tel: link,
+ * and a glass copy button that confirms with a toast.
+ */
+const ContactMethod = ({ icon, label, value, href, copyLabel, onCopy }) => (
+  <li className="flex items-center gap-3 py-4 first:pt-0 last:pb-0">
+    <div className="min-w-0 flex-1">
+      <Label as="span" className="flex items-center gap-2"><AppIcon icon={icon} size={14} className="text-link" />{label}</Label>
+      <a href={href} title={value} className="block min-h-10 py-2 leading-6 font-semibold break-all underline-offset-4 hover:text-link hover:underline">
+        {value}
+      </a>
+    </div>
+    <GlassButton onClick={onCopy} aria-label={copyLabel} title={copyLabel} material="tinted" className="w-10 shrink-0 bg-neutral-100 !px-0 dark:bg-neutral-800 dark:text-white" icon={<AppIcon icon={Copy} />} />
+  </li>
+);
+
+/**
+ * A mailto: composer — there is no backend, so "sending" opens the visitor's
+ * own mail app with the subject and message filled in. Honest about that in
+ * its own copy.
+ */
+const Composer = ({ email }) => {
+  const [message, setMessage] = useState('');
+  const submit = (event) => {
+    event.preventDefault();
+    const subject = String(new FormData(event.currentTarget).get('subject') ?? '');
+    const params = new URLSearchParams();
+    if (subject) params.set('subject', subject);
+    if (message) params.set('body', message);
+    const query = params.toString().replace(/\+/g, '%20');
+    window.location.href = `mailto:${email}${query ? `?${query}` : ''}`;
+  };
   return (
-    <Stack
-      direction="row"
-      alignItems="center"
-      spacing={2}
-      sx={{
-        p: 1.5,
-        borderRadius: 3,
-        transition: 'background 0.2s ease',
-        '&:hover': { background: alpha(accent, 0.06) },
-      }}
-    >
-      <Avatar sx={{ bgcolor: alpha(accent, 0.12), color: accent, width: 48, height: 48, flexShrink: 0 }}>
-        <AppIcon icon={icon} size={24} />
-      </Avatar>
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 1.5, fontWeight: 700, lineHeight: 1.2 }}>
-          {label}
-        </Typography>
-        <Link
-          href={href}
-          title={value}
-          sx={{
-            display: 'block',
-            fontWeight: 700,
-            color: theme.palette.text.primary,
-            textDecoration: 'none',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            '&:hover': { color: accent },
-          }}
-        >
-          {value}
-        </Link>
-      </Box>
-      {onCopy && (
-        <Tooltip title={copyLabel} arrow placement="top">
-          <IconButton
-            onClick={onCopy}
-            aria-label={copyLabel}
-            sx={{ flexShrink: 0, color: 'text.secondary', '&:hover': { color: accent } }}
-          >
-            <AppIcon icon={Copy} size={20} />
-          </IconButton>
-        </Tooltip>
-      )}
-    </Stack>
+    // Both fields draw a border of at least 3:1 against the panel (WCAG 1.4.11).
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-5" aria-label="Write an email">
+      <Field name="subject" className="flex flex-col gap-2">
+        <FieldLabel className="px-1 text-sm font-medium">Subject</FieldLabel>
+        <GlassInput size="lg" placeholder="Project, role or question" start={<AppIcon icon={PenLine} className="text-fg" />} inputClassName="text-fg" className="w-full !border-fg/45 !shadow-xs" />
+      </Field>
+      <label className="flex flex-1 flex-col gap-2">
+        <span className="px-1 text-sm font-medium">Message</span>
+        <textarea
+          name="message"
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          rows={5}
+          placeholder="A few lines about what you have in mind."
+          className="min-h-36 w-full flex-1 resize-y rounded-3xl border border-fg/45 bg-surface-strong/60 px-5 py-4 leading-relaxed placeholder:text-muted/70"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <GlassButton type="submit" size="lg" material="tinted" icon={<AppIcon icon={Send} />} className={PRIMARY}>
+          Email me
+        </GlassButton>
+        <p className="text-sm text-muted">Opens your mail app with this message ready to send.</p>
+      </div>
+    </form>
   );
 };
 
 const ContactPage = ({ data }) => {
   const personalInfo = data?.personalInfo ?? {};
   const contact = data?.contact ?? {};
-  const theme = useTheme();
-
-  const [snackbar, setSnackbar] = useState({ open: false, severity: 'success', message: '' });
-
-  const responseTime = contact.responseTime || 'Within 24 hours';
-  const hasLocation = !!personalInfo.location;
-  // Stat strip cell count drives the per-cell Grid size. Always at least 2.
-  const statCells = 1 + (hasLocation ? 1 : 0) + 1;
-  const statColSize = statCells === 3 ? 4 : 6;
 
   const socialLinks = [
-    { name: 'LinkedIn', url: personalInfo.linkedin, icon: Linkedin, color: '#0077b5' },
-    { name: 'GitHub', url: personalInfo.github, icon: Github, color: theme.palette.mode === 'dark' ? '#ffffff' : '#000000' },
-    { name: 'Website', url: personalInfo.website, icon: Globe, color: theme.palette.primary.main },
-    { name: 'Twitter', url: contact.twitter, icon: Twitter, color: '#1da1f2' },
-    { name: 'Facebook', url: contact.facebook, icon: Facebook, color: '#4267b2' },
+    { name: 'LinkedIn', url: personalInfo.linkedin, icon: Linkedin },
+    { name: 'GitHub', url: personalInfo.github, icon: Github },
+    { name: 'Website', url: personalInfo.website, icon: Globe },
+    { name: 'Twitter', url: contact.twitter, icon: Twitter },
+    { name: 'Facebook', url: contact.facebook, icon: Facebook },
   ].filter((link) => !!link.url);
-  const hasSocial = socialLinks.length > 0;
 
+  // The primary email is the hero; these are the other ways in.
   const methods = [
-    personalInfo.email && {
-      key: 'email', icon: Mail, accent: theme.palette.primary.main,
-      label: 'Email', value: personalInfo.email, href: `mailto:${personalInfo.email}`, copyLabel: 'Copy email address',
-    },
-    contact.alternateEmail && {
-      key: 'alt', icon: AtSign, accent: theme.palette.secondary.main,
-      label: 'Alternate email', value: contact.alternateEmail, href: `mailto:${contact.alternateEmail}`, copyLabel: 'Copy alternate email',
-    },
-    personalInfo.phone && {
-      key: 'phone', icon: Phone, accent: theme.palette.secondary.main,
-      label: 'Phone', value: personalInfo.phone, href: `tel:${personalInfo.phone}`, copyLabel: 'Copy phone number',
-    },
+    contact.alternateEmail && { key: 'alt', icon: AtSign, label: 'Alternate email', value: contact.alternateEmail, href: `mailto:${contact.alternateEmail}`, copyLabel: 'Copy alternate email' },
+    personalInfo.phone && { key: 'phone', icon: Phone, label: 'Phone', value: personalInfo.phone, href: `tel:${personalInfo.phone}`, copyLabel: 'Copy phone number' },
   ].filter(Boolean);
 
-  const showSnackbar = (severity, message) => setSnackbar({ open: true, severity, message });
-
-  const handleCopy = async (value, label) => {
-    if (!value) return;
+  const copy = async (value, label) => {
     try {
       await navigator.clipboard.writeText(value);
-      showSnackbar('success', `${label} copied to clipboard.`);
+      toast.success(`${label} copied`, { description: value });
     } catch {
-      showSnackbar('error', 'Copy failed — please copy manually.');
+      toast.error('Could not copy', { description: `Select ${value} and copy it manually.` });
     }
   };
 
-  const handleCloseSnackbar = (event, reason) => {
-    if (reason === 'clickaway') return;
-    setSnackbar((s) => ({ ...s, open: false }));
-  };
-
-  const primarySoft = alpha(theme.palette.primary.main, 0.1);
-  const secondarySoft = alpha(theme.palette.secondary.main, 0.1);
-
-  // Pulsing-dot icon tile — parallel to the Schedule / LocationOn tiles in
-  // cells 1 and 2 of the stat strip.
-  const availabilityTile = (
-    <Box sx={{
-      p: 2, borderRadius: 3,
-      background: alpha(theme.palette.success.main, 0.12),
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      width: 64, height: 64,
-    }}>
-      <Box
-        component={motion.span}
-        animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
-        transition={{ duration: 2, repeat: Infinity }}
-        sx={{
-          width: 16, height: 16, borderRadius: '50%',
-          backgroundColor: 'success.main',
-          boxShadow: (t) => `0 0 12px ${t.palette.success.main}`,
-          display: 'inline-block',
-        }}
-      />
-    </Box>
-  );
+  const stats = [
+    { label: 'Typical reply', value: contact.responseTime || 'Within 24 hours', icon: Clock },
+    ...(personalInfo.location ? [{ label: 'Location', value: personalInfo.location, icon: MapPin }] : []),
+    { label: 'Status', value: 'Available', tile: <AvailabilityDot /> },
+  ];
 
   return (
-    <Box sx={{ minHeight: '100dvh', pt: { xs: 10, md: 12 }, pb: 8 }}>
-      <Container maxWidth="lg">
+    <Container>
+      <PageIntro icon={MessageCircle} eyebrow="Connect & collaborate" title="Let’s" accent="connect"
+        description={contact.message || 'Ready to bring your ideas to life? Let’s discuss how we can work together.'} />
 
-        <PageIntro icon={MessageCircle} eyebrow="Connect & collaborate" title="Let's Connect"
-          description={contact?.message || "Ready to bring your ideas to life? Let's discuss how we can work together to create something amazing."} />
+      {personalInfo.email && (
+        // The address is the page: set large over the page light, with the one async action beside it.
+        <section aria-labelledby="write-to" className="glow rounded-[40px] p-7 sm:p-12 lg:p-14">
+          <Label as="h2" id="write-to" onGlow>The quickest way to reach me</Label>
+          <a href={`mailto:${personalInfo.email}`}
+            className="mt-5 block text-[clamp(1.75rem,0.9rem+4.4vw,4.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] [overflow-wrap:anywhere] decoration-2 underline-offset-[0.14em] hover:underline">
+            {personalInfo.email}
+          </a>
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <GlassButton size="lg" material="tinted" className="bg-white text-neutral-900 dark:bg-neutral-900 dark:text-white" icon={<AppIcon icon={Copy} />}
+              onClick={() => copy(personalInfo.email, 'Email')}>
+              Copy email
+            </GlassButton>
+            <p className="flex items-center gap-2.5 text-sm font-medium text-fg">
+              <AvailabilityDot /> Open to new projects
+            </p>
+          </div>
+        </section>
+      )}
 
-        {/* ---------- Stat strip ---------- */}
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 80, damping: 15, delay: 0.35 }}>
-          <Card sx={{ p: { xs: 3, md: 4 }, borderRadius: 4, mb: 5 }}>
-            <Grid container spacing={3} sx={{ alignItems: 'center' }}>
+      <GlassStats items={stats} className="mt-16" />
 
-              <Grid size={{ xs: 12, md: statColSize }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, justifyContent: { xs: 'flex-start', md: 'center' } }}>
-                  <Box sx={{ p: 2, borderRadius: 3, background: primarySoft, color: 'primary.main', width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <AppIcon icon={Clock} size={32} />
-                  </Box>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 1.5, fontWeight: 700, lineHeight: 1.2 }}>Typical reply</Typography>
-                    <Typography variant="h6" component="p" fontWeight={800} color="text.primary">{responseTime}</Typography>
-                  </Box>
-                </Box>
-              </Grid>
+      <div className="mt-16 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        {personalInfo.email && (
+          <Panel as="section" aria-labelledby="write" className="flex flex-col p-6 sm:p-10">
+            <SectionHeading id="write" icon={PenLine} variant="panel">Write a message</SectionHeading>
+            <Composer email={personalInfo.email} />
+          </Panel>
+        )}
 
-              {hasLocation && (
-                <Grid
-                  size={{ xs: 12, md: statColSize }}
-                  sx={{
-                    borderLeft: { md: `1px solid ${theme.palette.divider}` },
-                    borderRight: { md: `1px solid ${theme.palette.divider}` },
-                    borderTop: { xs: `1px solid ${theme.palette.divider}`, md: 'none' },
-                    borderBottom: { xs: `1px solid ${theme.palette.divider}`, md: 'none' },
-                    py: { xs: 2, md: 0 },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, justifyContent: { xs: 'flex-start', md: 'center' } }}>
-                    <Box sx={{ p: 2, borderRadius: 3, background: secondarySoft, color: 'secondary.main', width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <AppIcon icon={MapPin} size={32} />
-                    </Box>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 1.5, fontWeight: 700, lineHeight: 1.2 }}>Location</Typography>
-                      <Typography variant="h6" component="p" fontWeight={800} color="text.primary">{personalInfo.location}</Typography>
-                    </Box>
-                  </Box>
-                </Grid>
-              )}
+        <div className="flex flex-col gap-6">
+          {methods.length > 0 && (
+            <Panel as="section" aria-labelledby="reach-me" className="p-6 sm:p-8">
+              <SectionHeading id="reach-me" icon={Phone} variant="panel">Other ways</SectionHeading>
+              <ul className="divide-y divide-line">
+                {methods.map(({ key, ...method }) => (
+                  <ContactMethod key={key} {...method} onCopy={() => copy(method.value, method.label)} />
+                ))}
+              </ul>
+            </Panel>
+          )}
 
-              <Grid size={{ xs: 12, md: statColSize }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, justifyContent: { xs: 'flex-start', md: 'center' } }}>
-                  {availabilityTile}
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 1.5, fontWeight: 700, lineHeight: 1.2 }}>Status</Typography>
-                    <Typography variant="h6" component="p" fontWeight={800} color="text.primary">Available</Typography>
-                  </Box>
-                </Box>
-              </Grid>
-
-            </Grid>
-          </Card>
-        </motion.div>
-
-        {/* ---------- Contact card ---------- */}
-        <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 80, damping: 15, delay: 0.5 }}>
-          <Card sx={{ borderRadius: 4, p: { xs: 3, md: 5 } }}>
-            <Grid container spacing={{ xs: 4, md: 5 }}>
-
-              {/* Direct contact methods */}
-              <Grid size={{ xs: 12, md: hasSocial ? 7 : 12 }}>
-                <SectionHeading icon={Contact} size="sm">Reach me directly</SectionHeading>
-                <Stack spacing={0.5} divider={<Divider flexItem sx={{ my: 0.5 }} />}>
-                  {methods.map((m) => (
-                    <ContactMethod
-                      key={m.key}
-                      icon={m.icon}
-                      accent={m.accent}
-                      label={m.label}
-                      value={m.value}
-                      href={m.href}
-                      copyLabel={m.copyLabel}
-                      onCopy={() => handleCopy(m.value, m.label)}
-                    />
-                  ))}
-                </Stack>
-                {personalInfo.email && (
-                  <Button
-                    variant="contained"
-                    startIcon={<AppIcon icon={Send} size={20} />}
-                    href={`mailto:${personalInfo.email}`}
-                    aria-label={`Open your email client to send a message to ${personalInfo.email}`}
-                    sx={{
-                      mt: 3,
-                      px: 4, py: 1.25,
-                      fontWeight: 700,
-                      background: `linear-gradient(45deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                      color: theme.palette.getContrastText(theme.palette.primary.main),
-                      '&:hover': { boxShadow: `0 0 20px ${alpha(theme.palette.primary.main, 0.4)}` },
-                    }}
-                  >
-                    Email me
-                  </Button>
-                )}
-              </Grid>
-
-              {/* Social links */}
-              {hasSocial && (
-                <Grid
-                  size={{ xs: 12, md: 5 }}
-                  sx={{
-                    borderLeft: { md: `1px solid ${theme.palette.divider}` },
-                    borderTop: { xs: `1px solid ${theme.palette.divider}`, md: 'none' },
-                    pt: { xs: 4, md: 0 },
-                    pl: { md: 5 },
-                  }}
-                >
-                  <SectionHeading icon={Globe} size="sm">Find me online</SectionHeading>
-                  <Stack spacing={1}>
-                    {socialLinks.map((social) => (
-                      <Button
-                        key={social.name}
-                        href={social.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        startIcon={<AppIcon icon={social.icon} size={20} />}
-                        aria-label={`Open ${social.name} profile in a new tab`}
-                        sx={{
-                          justifyContent: 'flex-start',
-                          px: 2, py: 1.25,
-                          borderRadius: 2,
-                          fontWeight: 600,
-                          color: theme.palette.text.primary,
-                          border: `1px solid ${theme.palette.divider}`,
-                          transition: 'border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease',
-                          '& .MuiButton-startIcon': { color: social.color },
-                          '&:hover': {
-                            borderColor: social.color,
-                            background: alpha(social.color, 0.06),
-                            boxShadow: `0 0 14px ${alpha(social.color, 0.25)}`,
-                          },
-                          '&:focus-visible': { boxShadow: `0 0 0 2px ${theme.palette.primary.main}` },
-                        }}
-                      >
-                        {social.name}
-                      </Button>
-                    ))}
-                  </Stack>
-                </Grid>
-              )}
-
-            </Grid>
-          </Card>
-        </motion.div>
-
-      </Container>
-
-      <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
-        <Alert
-          onClose={handleCloseSnackbar}
-          severity={snackbar.severity}
-          sx={{
-            width: '100%',
-            background: theme.palette.mode === 'dark' ? 'rgba(30, 41, 59, 0.95)' : 'rgba(255, 255, 255, 0.98)',
-            color: theme.palette.text.primary,
-            border: `1px solid ${snackbar.severity === 'success' ? theme.palette.primary.main : theme.palette.error.main}`,
-          }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </Box>
+          {socialLinks.length > 0 && (
+            <Panel as="section" aria-labelledby="online" className="flex flex-col p-6 sm:p-8">
+              <SectionHeading id="online" icon={Globe} variant="panel">Find me online</SectionHeading>
+              <GlassButtonGroup aria-label="Profiles" orientation="vertical" size="lg" className="w-full bg-neutral-100 dark:bg-neutral-800 dark:text-white !rounded-3xl [&>canvas]:rounded-[20px]">
+                {socialLinks.map((social) => (
+                  <GlassButtonGroupItem key={social.name} asChild className="w-full !justify-start">
+                    <a href={social.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${social.name} profile in a new tab`}>
+                      <AppIcon icon={social.icon} />
+                      <span>{social.name}</span>
+                      <AppIcon icon={ArrowUpRight} className="ml-auto opacity-50" />
+                    </a>
+                  </GlassButtonGroupItem>
+                ))}
+              </GlassButtonGroup>
+            </Panel>
+          )}
+        </div>
+      </div>
+    </Container>
   );
 };
 

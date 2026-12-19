@@ -1,49 +1,29 @@
-import React from 'react';
-import { Box, Stack, Typography, useTheme } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import { motion } from 'framer-motion';
 import AppIcon from './AppIcon';
+import { cn } from '../utils/cn';
+import { opticalEdge } from '../utils/opticalEdge';
 
-// Shared section heading used across pages: an accented icon chip beside a
-// gradient-clipped heading. Renders a real <h2> (override via `component`) so
-// the page keeps a clean h1 → h2 → h3 outline.
-//   size="lg" — page-level section headers (Résumé, Projects)
-//   size="sm" — in-card sub-section headers (Contact columns)
-const SIZES = {
-  lg: { fontSize: { xs: '1.6rem', md: '2rem' }, mb: 4 },
-  sm: { fontSize: { xs: '1.3rem', md: '1.55rem' }, mb: 3 },
-};
-
-const SectionHeading = ({ icon: Icon, children, size = 'lg', component = 'h2' }) => {
-  const theme = useTheme();
-  const { fontSize, mb } = SIZES[size] ?? SIZES.lg;
+/**
+ * Section headings. `variant` picks the size for the role:
+ *   section — a page-level section (h2): a hairline rule across the column,
+ *             the title on the leading edge and its icon, quiet, on the trailing one
+ *   panel   — a heading inside a panel (h2 unless `as` says otherwise)
+ */
+const SectionHeading = ({ icon, children, variant = 'section', as: Tag = 'h2', id, className }) => {
+  if (variant === 'section') {
+    return (
+      <div className={cn('mb-9 flex items-center justify-between gap-4 border-t border-line pt-6', className)}>
+        <Tag id={id} className={cn('min-w-0 text-[1.75rem] leading-tight font-semibold tracking-[-0.035em] text-fg sm:text-[2.25rem]', opticalEdge(children))}>
+          {children}
+        </Tag>
+        {icon && <AppIcon icon={icon} size={20} className="shrink-0 text-muted" />}
+      </div>
+    );
+  }
   return (
-    <Stack
-      component={motion.div}
-      direction="row"
-      spacing={1.5}
-      initial={{ opacity: 0, x: -16 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      sx={{ mb, alignItems: 'center' }}
-    >
-      {Icon && (
-        <Box aria-hidden="true" sx={{
-          display: 'inline-flex', p: 1, borderRadius: 2,
-          color: theme.palette.primary.main, background: alpha(theme.palette.primary.main, 0.1),
-        }}>
-          <AppIcon icon={Icon} size={24} />
-        </Box>
-      )}
-      <Typography variant="h3" component={component} sx={{
-        fontWeight: 800, fontSize,
-        background: `linear-gradient(135deg, ${theme.palette.text.primary} 0%, ${theme.palette.primary.main} 100%)`,
-        WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-      }}>
-        {children}
-      </Typography>
-    </Stack>
+    <Tag id={id} className={cn('mb-5 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-fg', className)}>
+      {icon && <AppIcon icon={icon} size={18} className="shrink-0 text-link" />}
+      <span className="min-w-0">{children}</span>
+    </Tag>
   );
 };
 
